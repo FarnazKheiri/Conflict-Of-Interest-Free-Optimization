@@ -2,7 +2,6 @@
  
 Code for the paper "Mitigating data center bias in cancer classification: Transfer bias unlearning and feature size reduction via conflict-of-interest free multi-objective optimization" (*Artificial Intelligence in Medicine*, 2026). [Read the paper](https://doi.org/10.1016/j.artmed.2026.103351)
  
-> **Status:** these scripts were exported from research notebooks and are being cleaned up. Some variable names and paths need adjusting before they run, and the pretrained model's weights file is not included yet.
  
 ## Overview
  

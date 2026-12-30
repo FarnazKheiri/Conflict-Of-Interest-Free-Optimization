@@ -1,58 +1,82 @@
-# **Mitigating Data Center Bias in Cancer Classification: Feature Reduction and Transfer Unlearning via Multi-objective Conflict-Of-Interest Free Optimization**
+Conflict-of-Interest-Free Optimization for Reducing Data Center Bias
 
-## **Overview**
-This repository contains the code, required dependencies, and instructions for running the project.
+Code for the paper "Mitigating data center bias in cancer classification: Transfer bias unlearning and feature size reduction via conflict-of-interest free multi-objective optimization" (Artificial Intelligence in Medicine, 2026). Read the paper
 
-## Getting Started
-The project is developed using following packages:
-- **`Python Vesrion`**: 3.10
-- **`Tensorflow Vesrion`**: 2.10
-- **`Pymoo`**: Installable via
-  `pip install -U pymoo`
+Status: these scripts were exported from research notebooks and are being cleaned up. Some variable names and paths need adjusting before they run, and the pretrained model's weights file is not included yet.
 
-## Dataset
-The dataset used for this project (a balanced subset of TCGA dataset) can be downloaded from the following link: [Dataset - Google Drive](https://drive.google.com/drive/folders/1FU40tvcKCHGqQnmzPha2dtCAWNZpViR-?usp=sharing)
+Overview
 
-## `data_loading.py`
-The code uses the data provided in the given path and the pretrained model to extract the features of cancerous samples. The outputs are loaded into the methods,  `Multi-objective-Conflict-Of-Interest-Free-Optimization.py`, `adversarial_learning.py`, and `multi_task_learning.py`, to complete the unlearning procedures.
+Cancer classifiers trained on images from several hospitals can learn to recognize the hospital instead of the disease. They then perform worse on images from hospitals they have never seen.
 
-## Key Functions in `Multi-objective-Conflict-Of-Interest-Free-Optimization.py`
-### 1. KNN_class(finetuned_training_features, finetuned_validation_features)
-This function performs K-Nearest Neighbors (KNN) classification to predict labels for features of validation samples while avoiding samples with conflicts of interest in terms of center labels from search space (finetuned_training_features).
-### Parameters
-`finetuned_training_features`: Training sample features extracted via the unlearning layer.
-`finetuned_validation_features`: Validation sample features extracted via the unlearning layer.
+This project reduces that bias by learning a small new layer on top of a pretrained model's features. The NSGA-II algorithm searches for layer weights that meet two goals:
 
-### Returns:
-`predictions`: predicted cancer labels for the validation samples.
-### Example Usage: 
-`predictions = KNN_class (finetuned_training_features, finetuned_validation_features)`
+Lower the ability to predict which data center an image came from
+Raise the ability to predict the cancer type
 
-### Note:
-- The `n_neighbors` parameter in the KNN classifier is set to `3` by default; this can be adjusted as needed.
-- The function ensures that the training search space does not include samples from the same center as the validation samples to maintain fairness and avoid bias.
+The new layer also reduces the features to 8 dimensions.
 
-### 2. WeightOptimizationProblem
-This class defines a custom optimization problem for tuning weights in a multi-objective optimization context using the `pymoo` library.
+What "conflict-of-interest free" means: when a sample is classified with k-nearest neighbors (KNN), training samples from the same data center are left out. A sample therefore cannot be classified correctly just because it matches others from its own hospital.
 
-### Purpose:
-The problem optimizes unlearning weights to achieve two conflicting objectives:
-- Minimize the classification performance on center labels (to mitigate bias).
-- Maximize the classification performance on cancer labels (to improve accuracy).
+Repository structure
+File	Purpose
+data_loading.py	Loads and splits the images, then extracts features with the pretrained model
+Multi_objective_Conflict_Of_Interest_Free_Optimization.py	Proposed method: unlearning with NSGA-II
+adversarial_learning.py	Comparison method: adversarial learning
+multi_task_learning.py	Comparison method: multi-task learning
+pretrained_model/	Pretrained TensorFlow model used for feature extraction
+Requirements
+Python 3.10
+TensorFlow 2.10
+pymoo, scikit-learn and NumPy
+bash
+pip install "tensorflow==2.10.*" "numpy<2" scikit-learn pymoo
+Dataset
 
-### Implementation: 
-The class extends the `ElementwiseProblem` from the `pymoo` library and evaluates solutions by computing `F1 scores`:
-**Key Components**
-- **Initialization**:
-   - `n_var`: Number of variables (weights to optimize).
-   - `n_obj`: Number of objectives (2 in this case).
-   - `xl` and `xu`: Lower and upper bounds for the weights (set to -1 and 1, respectively).
- 
-- **Evaluation (`_evaluate method`):**
-    - Computes the `F1 scores` for center and cancer predictions.
-    - Defines the objectives
-        - `center_f1score` (to be minimized).
-        - `-cancer_f1score` (negative value to maximize the cancer F1 score).
-- **Additional Functions:**
-  - `compute_cancer_f1_score`: Uses the `KNN_class` function to predict cancer labels on the validation dataset.
-  - `compute_center_f1_score`: Uses typical form of `KNN` classifier.
+The experiments use a balanced subset of The Cancer Genome Atlas (TCGA): download from Google Drive.
+
+Place the files in a folder named data/, and create an empty folder named output/ for the extracted features.
+
+Usage
+
+Run the scripts from the main folder in this order:
+
+bash
+# 1. Extract features
+python data_loading.py
+
+# 2. Run the proposed method
+python Multi_objective_Conflict_Of_Interest_Free_Optimization.py
+
+# 3. Run the comparison methods (optional)
+python adversarial_learning.py
+python multi_task_learning.py
+Main components
+
+KNN_class(finetuned_training_features, finetuned_validation_features) Predicts cancer labels for the validation samples with KNN (n_neighbors=3), leaving out training samples from the same data center.
+
+WeightOptimizationProblem Defines the optimization problem in pymoo.
+
+Setting	Value
+Variables	Weights of the new layer, each from -1 to 1
+Objective 1	Minimize the weighted F1 score for data center prediction
+Objective 2	Maximize the weighted F1 score for cancer prediction
+Algorithm	NSGA-II, population 200, 100 generations
+Citation
+
+If you use this code, please cite our paper:
+
+Kheiri, F., Rahnamayan, S., & Makrehchi, M. (2026). Mitigating data center bias in cancer classification: Transfer bias unlearning and feature size reduction via conflict-of-interest free multi-objective optimization. Artificial Intelligence in Medicine, 174, 103351. https://doi.org/10.1016/j.artmed.2026.103351
+
+bibtex
+@article{kheiri2026mitigating,
+  title   = {Mitigating data center bias in cancer classification: Transfer bias unlearning and feature size reduction via conflict-of-interest free multi-objective optimization},
+  author  = {Kheiri, Farnaz and Rahnamayan, Shahryar and Makrehchi, Masoud},
+  journal = {Artificial Intelligence in Medicine},
+  volume  = {174},
+  pages   = {103351},
+  year    = {2026},
+  doi     = {10.1016/j.artmed.2026.103351}
+}
+Contact
+
+Farnaz Kheiri · LinkedIn · Google Scholar
